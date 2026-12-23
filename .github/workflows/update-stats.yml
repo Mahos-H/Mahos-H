@@ -1,5 +1,5 @@
 
-name: Update Top Languages Card
+name: Update GitHub Profile Cards
 
 on:
   schedule:
@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-top-languages
+  group: update-profile-cards
   cancel-in-progress: false
 
 jobs:
@@ -25,26 +25,35 @@ jobs:
       - name: Create output directory
         run: mkdir -p profile
 
-      - name: Generate Top Languages SVG
+      - name: Generate GitHub Stats Card
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: 'username=Mahos-H&show_icons=true&theme=transparent'
+          path: profile/stats.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_error: true
+
+      - name: Generate Top Languages Card
         uses: stats-organization/github-readme-stats-action@v2
         with:
           card: top-langs
-          options: 'username=${{ github.repository_owner }}&layout=compact&langs_count=12&theme=dark'
+          options: 'username=Mahos-H&layout=donut-vertical&show_icons=true&theme=transparent'
           path: profile/top-langs.svg
           token: ${{ secrets.GITHUB_TOKEN }}
           fail_on_error: true
 
-      - name: Commit generated SVG
+      - name: Commit generated cards
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add profile/top-langs.svg
+          git add profile/stats.svg profile/top-langs.svg
 
           if git diff --cached --quiet; then
-            echo "No changes to the language card."
+            echo "No changes in generated cards."
             exit 0
           fi
 
-          git commit -m "Update Top Languages card"
+          git commit -m "Update GitHub profile cards"
           git push
