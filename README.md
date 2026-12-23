@@ -1,7 +1,7 @@
 ## Hi there 👋
 
-![Readme Card](./profile/stats.svg)
-![Top Langs](./profile/top-langs.svg)
+![Readme Card](./profile/stats.svg?v=2)
+![Top Langs](./profile/top-langs.svg?v=2)
 
 
 
