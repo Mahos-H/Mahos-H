@@ -1,6 +1,6 @@
 ## Hi there 👋
 ![Readme Card](https://github-readme-stats-fzvp.vercel.app/api?username=Mahos-H&show_icons=true&theme=transparent)
-![Top Langs](https://github-readme-stats-fzvp.vercel.app/api/top-langs?username=Mahos-H&layout=donut-vertical&show_icons=true&theme=transparent)
+![Top Langs](./profile/top-langs.svg)
 
 
 <!--
