@@ -3,8 +3,7 @@ name: Update GitHub Profile Cards
 
 on:
   schedule:
-    - cron: "2-59/15 * * * *"
-
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:
