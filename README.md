@@ -1,7 +1,7 @@
 ## Hi there 👋
 
-![Readme Card](./profile/stats.svg?v=2)
-![Top Langs](./profile/top-langs.svg?v=2)
+![Readme Card](https://raw.githubusercontent.com/Mahos-H/Mahos-H/main/profile/stats.svg?v=3)
+![Top Langs](https://raw.githubusercontent.com/Mahos-H/Mahos-H/main/profile/top-langs.svg?v=3)
 
 
 
