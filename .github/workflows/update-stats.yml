@@ -3,7 +3,7 @@ name: Update GitHub Profile Cards
 
 on:
   schedule:
-    - cron: "17 0 * * *"
+    - cron: "*/5 * * * *"
 
   workflow_dispatch:
 
@@ -31,7 +31,7 @@ jobs:
           card: stats
           options: 'username=Mahos-H&show_icons=true&theme=transparent'
           path: profile/stats.svg
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.GH_STATS_TOKEN }}
           fail_on_error: true
 
       - name: Generate Top Languages Card
@@ -40,7 +40,7 @@ jobs:
           card: top-langs
           options: 'username=Mahos-H&layout=donut-vertical&show_icons=true&theme=transparent&size_weight=0.5&count_weight=0.5'
           path: profile/top-langs.svg
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.GH_STATS_TOKEN }}
           fail_on_error: true
 
       - name: Commit generated cards
