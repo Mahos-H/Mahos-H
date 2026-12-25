@@ -1,5 +1,5 @@
 
-name: Update GitHub Profile Cards
+name: Update 
 
 on:
   workflow_dispatch:
