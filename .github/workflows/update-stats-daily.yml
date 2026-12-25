@@ -1,3 +1,4 @@
+
 name: Update GitHub Profile Cards
 
 on:
@@ -52,6 +53,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           mkdir -p /tmp/profile-cards
+
           cp profile/stats.svg /tmp/profile-cards/stats.svg
           cp profile/top-langs.svg /tmp/profile-cards/top-langs.svg
 
@@ -63,6 +65,65 @@ jobs:
             fi
           done
 
+          update_readme_url() {
+            local file="$1"
+            local commit_sha="$2"
+
+            CARD_PATH="$file" CARD_SHA="$commit_sha" python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          readme = Path("README.md")
+          card_path = os.environ["CARD_PATH"]
+          commit_sha = os.environ["CARD_SHA"]
+
+          with readme.open("r", encoding="utf-8", newline="") as f:
+              content = f.read()
+
+          image_path = "/" + card_path.lstrip("/")
+
+          pattern = re.compile(
+              r"(https://raw\.githubusercontent\.com/Mahos-H/Mahos-H/)[^/\s)]+"
+              + re.escape(image_path)
+              + r"(?:\?[^\s)]*)?"
+          )
+
+          updated, count = pattern.subn(
+              lambda match: f"{match.group(1)}{commit_sha}{image_path}",
+              content
+          )
+
+          if count == 0:
+              raise SystemExit(
+                  f"ERROR: Could not find the README image URL for {card_path}"
+              )
+
+          with readme.open("w", encoding="utf-8", newline="") as f:
+              f.write(updated)
+
+          print(f"Updated {count} README URL(s) for {card_path}")
+          print(f"Using commit SHA: {commit_sha}")
+          PY
+          }
+
+          cleanup_branch() {
+            local branch="$1"
+
+            local existing_pr
+            existing_pr="$(gh pr list \
+              --head "$branch" \
+              --state open \
+              --json number \
+              --jq '.[0].number // empty')"
+
+            if [ -n "$existing_pr" ]; then
+              gh pr close "$existing_pr" --delete-branch
+            else
+              git push origin --delete "$branch" 2>/dev/null || true
+            fi
+          }
+
           create_and_merge_pr() {
             local branch="$1"
             local file="$2"
@@ -70,34 +131,70 @@ jobs:
             local title="$4"
             local body="$5"
 
-            echo "Preparing $branch..."
+            echo "Checking whether $file has changed..."
 
             git fetch origin main
+
+            local current_file="/tmp/current-$(basename "$file")"
+
+            if git cat-file -e "origin/main:$file" 2>/dev/null; then
+              git show "origin/main:$file" > "$current_file"
+
+              if cmp -s "$generated_file" "$current_file"; then
+                echo "No changes in $file. Skipping branch and PR."
+
+                cleanup_branch "$branch"
+                return 0
+              fi
+            else
+              echo "$file does not exist in main. Treating it as a new card."
+            fi
+
+            echo "Changes detected. Creating $branch..."
+
             git switch --force-create "$branch" origin/main
 
+            mkdir -p "$(dirname "$file")"
             cp "$generated_file" "$file"
+
             git add "$file"
 
             if git diff --cached --quiet; then
-              echo "No changes in $file. Skipping PR."
-
-              local existing_pr
-              existing_pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
-
-              if [ -n "$existing_pr" ]; then
-                gh pr close "$existing_pr" --delete-branch
-              else
-                git push origin --delete "$branch" 2>/dev/null || true
-              fi
-
-              return
+              echo "No staged changes. Skipping."
+              git switch --detach origin/main
+              git branch -D "$branch"
+              return 0
             fi
 
+            echo "Committing SVG..."
+
             git commit -m "$title"
+
+            local card_commit_sha
+            card_commit_sha="$(git rev-parse HEAD)"
+
+            echo "SVG commit SHA: $card_commit_sha"
+
+            echo "Updating README image URL..."
+
+            update_readme_url "$file" "$card_commit_sha"
+
+            git add README.md
+
+            if ! git diff --cached --quiet; then
+              git commit -m "Update README URL for $file"
+            fi
+
+            echo "Pushing $branch..."
+
             git push --force origin "$branch"
 
             local pr_url
-            pr_url="$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')"
+            pr_url="$(gh pr list \
+              --head "$branch" \
+              --state open \
+              --json url \
+              --jq '.[0].url // empty')"
 
             if [ -z "$pr_url" ]; then
               pr_url="$(gh pr create \
@@ -122,17 +219,18 @@ jobs:
             "profile/stats.svg" \
             "/tmp/profile-cards/stats.svg" \
             "Update GitHub Stats Card" \
-            "Automated update of profile/stats.svg."
+            "Automated update of profile/stats.svg and its README image URL."
 
           create_and_merge_pr \
             "branch-2" \
             "profile/top-langs.svg" \
             "/tmp/profile-cards/top-langs.svg" \
             "Update Top Languages Card" \
-            "Automated update of profile/top-langs.svg."
+            "Automated update of profile/top-langs.svg and its README image URL."
 
           git fetch origin main
           git switch --detach origin/main
+
           git branch -D branch-1 branch-2 2>/dev/null || true
 
           echo "Both PRs processed successfully."
