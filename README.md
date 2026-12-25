@@ -4,6 +4,12 @@
 ![Top Langs](https://raw.githubusercontent.com/Mahos-H/Mahos-H/main/profile/top-langs.svg?v=3)
 
 
+<div align="center">
+  <img
+    src="https://mahos-h-profile-counter.sohamhaldar014.workers.dev/"
+    alt="Profile Views"
+  />
+</div>
 
 <!--
 **Mahos-H/Mahos-H** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
