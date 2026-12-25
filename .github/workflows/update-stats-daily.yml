@@ -1,0 +1,138 @@
+name: Update GitHub Profile Cards
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-profile-cards
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Create output directory
+        run: mkdir -p profile
+
+      - name: Generate GitHub Stats Card
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: 'username=Mahos-H&show_icons=true&theme=transparent'
+          path: profile/stats.svg
+          token: ${{ secrets.GH_STATS_TOKEN }}
+          fail_on_error: true
+
+      - name: Generate Top Languages Card
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: 'username=Mahos-H&layout=donut-vertical&show_icons=true&theme=transparent&size_weight=0.5&count_weight=0.5'
+          path: profile/top-langs.svg
+          token: ${{ secrets.GH_STATS_TOKEN }}
+          fail_on_error: true
+
+      - name: Create and merge PRs sequentially
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          mkdir -p /tmp/profile-cards
+          cp profile/stats.svg /tmp/profile-cards/stats.svg
+          cp profile/top-langs.svg /tmp/profile-cards/top-langs.svg
+
+          for file in profile/stats.svg profile/top-langs.svg; do
+            if git ls-files --error-unmatch "$file" >/dev/null 2>&1; then
+              git restore -- "$file"
+            else
+              rm -f "$file"
+            fi
+          done
+
+          create_and_merge_pr() {
+            local branch="$1"
+            local file="$2"
+            local generated_file="$3"
+            local title="$4"
+            local body="$5"
+
+            echo "Preparing $branch..."
+
+            git fetch origin main
+            git switch --force-create "$branch" origin/main
+
+            cp "$generated_file" "$file"
+            git add "$file"
+
+            if git diff --cached --quiet; then
+              echo "No changes in $file. Skipping PR."
+
+              local existing_pr
+              existing_pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+
+              if [ -n "$existing_pr" ]; then
+                gh pr close "$existing_pr" --delete-branch
+              else
+                git push origin --delete "$branch" 2>/dev/null || true
+              fi
+
+              return
+            fi
+
+            git commit -m "$title"
+            git push --force origin "$branch"
+
+            local pr_url
+            pr_url="$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')"
+
+            if [ -z "$pr_url" ]; then
+              pr_url="$(gh pr create \
+                --base main \
+                --head "$branch" \
+                --title "$title" \
+                --body "$body")"
+            fi
+
+            echo "Created/found PR: $pr_url"
+            echo "Merging $branch into main..."
+
+            gh pr merge "$pr_url" --merge --delete-branch
+
+            git fetch origin main
+
+            echo "$branch successfully merged and deleted."
+          }
+
+          create_and_merge_pr \
+            "branch-1" \
+            "profile/stats.svg" \
+            "/tmp/profile-cards/stats.svg" \
+            "Update GitHub Stats Card" \
+            "Automated update of profile/stats.svg."
+
+          create_and_merge_pr \
+            "branch-2" \
+            "profile/top-langs.svg" \
+            "/tmp/profile-cards/top-langs.svg" \
+            "Update Top Languages Card" \
+            "Automated update of profile/top-langs.svg."
+
+          git fetch origin main
+          git switch --detach origin/main
+          git branch -D branch-1 branch-2 2>/dev/null || true
+
+          echo "Both PRs processed successfully."
