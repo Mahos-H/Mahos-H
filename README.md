@@ -1,6 +1,6 @@
 ## Hi there 👋
 
-![Readme Card](https://raw.githubusercontent.com/Mahos-H/Mahos-H/66eef2ef8e6cc6f49a8e5af29db3046aa400dfcb/profile/stats.svg)
+![Readme Card](https://raw.githubusercontent.com/Mahos-H/Mahos-H/c016ef409fd258f74d849bf769e85fbea4679536/profile/stats.svg)
 ![Top Langs](https://raw.githubusercontent.com/Mahos-H/Mahos-H/main/profile/top-langs.svg?v=3)
 
 
